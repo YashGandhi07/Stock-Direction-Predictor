@@ -63,12 +63,25 @@ function monogramHTML(c, size) {
   return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:radial-gradient(circle at 30% 25%, ${c.color}dd, ${c.color}55 70%);font-size:${size}px;">${c.initial}</span>`;
 }
 
+window.__logoFallback = function (imgEl, ticker, size) {
+  const c = COMPANIES.find((x) => x.ticker === ticker);
+  if (!c || !imgEl.parentElement) return;
+  imgEl.parentElement.innerHTML = monogramHTML(c, size);
+};
+
+function logoHTML(c, size) {
+  if (!c.domain) return monogramHTML(c, size);
+  const url = `https://www.google.com/s2/favicons?domain=${c.domain}&sz=${Math.round(size * 3)}`;
+  const pad = Math.round(size * 0.15);
+  return `<img src="${url}" alt="${c.ticker} logo" style="width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:${pad}px;background:radial-gradient(circle at 30% 25%, ${c.color}dd, ${c.color}55 70%);" onerror="window.__logoFallback(this,'${c.ticker}',${size})" />`;
+}
+
 function populateSelector() {
   const menu = document.getElementById("switcherMenu");
   menu.innerHTML = COMPANIES.map((c) => {
     const up = c.changePct >= 0;
     return `<div class="switcher-item" data-ticker="${c.ticker}">
-      <span class="mono-sm">${monogramHTML(c, 11)}</span>
+      <span class="mono-sm">${logoHTML(c, 11)}</span>
       <span>
         <span class="si-name">${c.name}</span><br/>
         <span class="si-ticker">${c.ticker}</span>
@@ -133,11 +146,11 @@ function animatePrice(el, from, to, decimals = 2, duration = 500) {
 
 function renderHeader() {
   const logoEl = document.getElementById("companyLogo");
-  logoEl.innerHTML = monogramHTML(current, 26);
+  logoEl.innerHTML = logoHTML(current, 26);
   logoEl.style.setProperty("--mono-glow", current.color + "80");
 
   document.getElementById("companyName").textContent = current.name;
-  document.getElementById("switcherMono").innerHTML = monogramHTML(current, 10);
+  document.getElementById("switcherMono").innerHTML = logoHTML(current, 10);
   document.getElementById("switcherLabel").textContent = `${current.ticker} — ${current.name}`;
   document.getElementById("exchangeLabel").textContent = `${current.ticker} · ${current.exchange}`;
   document.getElementById("chartTitle").textContent = `${current.ticker} chart`;
