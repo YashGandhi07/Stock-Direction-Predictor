@@ -1,0 +1,20 @@
+{
+  "outputDirectory": ".",
+  "functions": {
+    "api/predict.py": {
+      "includeFiles": "api/_lib/models/**",
+      "maxDuration": 60
+    },
+    "api/dashboard-predict.py": {
+      "includeFiles": "api/_lib/models/**",
+      "maxDuration": 60
+    },
+    "api/refresh.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    { "path": "/api/refresh", "schedule": "0 21 * * *" },
+    { "path": "/api/refresh", "schedule": "0 13 * * 1-5" }
+  ]
+}
