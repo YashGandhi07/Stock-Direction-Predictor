@@ -16,6 +16,8 @@ honestly, not about claiming it beats the market.
 
 Live app: https://frontend-gamma-black-89.vercel.app
 
+![Dashboard screenshot](docs/dashboard-screenshot.png)
+
 ## Why the naive baseline matters
 
 Stock prediction is close to a coin flip because markets are already close
