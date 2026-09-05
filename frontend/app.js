@@ -70,9 +70,8 @@ window.__logoFallback = function (imgEl, ticker, size) {
 };
 
 function logoHTML(c, size) {
-  if (!c.domain) return monogramHTML(c, size);
-  const url = `https://www.google.com/s2/favicons?domain=${c.domain}&sz=${Math.round(size * 3)}`;
-  const pad = Math.round(size * 0.15);
+  const url = `public/logos/${c.ticker}.svg`;
+  const pad = Math.round(size * 0.24);
   return `<img src="${url}" alt="${c.ticker} logo" style="width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:${pad}px;background:radial-gradient(circle at 30% 25%, ${c.color}dd, ${c.color}55 70%);" onerror="window.__logoFallback(this,'${c.ticker}',${size})" />`;
 }
 
