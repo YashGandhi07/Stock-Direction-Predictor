@@ -1,0 +1,4 @@
+# Staged by deploy.sh at build time from frontend/api/_lib -- not source of
+# truth, regenerated on every run.
+/_lib/
+/backend/
