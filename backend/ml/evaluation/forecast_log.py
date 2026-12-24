@@ -84,10 +84,12 @@ def forecast(ticker: str, prices: pd.DataFrame, horizon: int) -> dict:
     }
 
 
-def record(log: pd.DataFrame, prices: dict[str, pd.DataFrame], now: datetime) -> pd.DataFrame:
+def record(
+    log: pd.DataFrame, prices: dict[str, pd.DataFrame], now: datetime, allow_late: bool = False
+) -> pd.DataFrame:
     """Append the latest session's forecasts, never replacing an existing one."""
     logged = set(log[KEY].itertuples(index=False, name=None))
-    open_tickers = [ticker for ticker in TICKERS if outcome_unseen(prices[ticker].index[-1], now)]
+    open_tickers = [t for t in TICKERS if allow_late or outcome_unseen(prices[t].index[-1], now)]
     rows = [forecast(ticker, prices[ticker], h) for ticker in open_tickers for h in DEFAULT_HORIZONS]
     new = [row for row in rows if tuple(row[k] for k in KEY) not in logged]
     if not new:
@@ -143,8 +145,10 @@ def fetch_prices(ticker: str, now: datetime) -> pd.DataFrame:
     return completed_sessions(prices.sort_index(), now)
 
 
-def update(log: pd.DataFrame, prices: dict[str, pd.DataFrame], now: datetime) -> pd.DataFrame:
-    return record(score(log, prices), prices, now)
+def update(
+    log: pd.DataFrame, prices: dict[str, pd.DataFrame], now: datetime, allow_late: bool = False
+) -> pd.DataFrame:
+    return record(score(log, prices), prices, now, allow_late)
 
 
 def main() -> None:
@@ -154,7 +158,9 @@ def main() -> None:
 
     now = datetime.now(NEW_YORK)
     log = load_log()
-    updated = update(log, {ticker: fetch_prices(ticker, now) for ticker in TICKERS}, now)
+    prices = {ticker: fetch_prices(ticker, now) for ticker in TICKERS}
+    # A dry run writes nothing, so it may run the models at any time of day.
+    updated = update(log, prices, now, allow_late=args.dry_run)
 
     newly_scored = int(updated["actual_up"].notna().sum() - log["actual_up"].notna().sum())
     print(f"{len(updated) - len(log)} forecasts recorded, {newly_scored} scored")
