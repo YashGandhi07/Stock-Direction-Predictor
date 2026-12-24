@@ -4,14 +4,31 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Weekly: requirements.txt sets minimum versions only, so a new pandas or
+    # scikit-learn release can break the pipeline without a commit here.
+    - cron: "23 10 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest backend/tests -q
+      - name: Known vulnerabilities in the versions just installed
+        if: github.event_name != 'pull_request'
+        run: pipx run pip-audit==2.10.1 --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
