@@ -1,7 +1,7 @@
 """End-to-end training pipeline: data -> features -> walk-forward CV -> model artifact.
 
 This is the ONLY place a model gets trained. The API never trains on request --
-it just loads whatever artifact this script last produced (see backend/app/model_store.py).
+it just loads whatever artifact this script last produced (see frontend/api/_lib/predict_core.py).
 
 Usage:
     python -m backend.ml.training.train --ticker AAPL --horizon 1
@@ -63,7 +63,7 @@ def summarize(fold_metrics) -> dict:
 
 def train_and_save(ticker: str, horizon: int, model_names: list[str], n_splits: int = 5) -> dict:
     prices = load_prices(ticker)
-    dataset = build_dataset(prices, horizons=DEFAULT_HORIZONS)
+    dataset = build_dataset(prices, horizons=(horizon,))
     target_col = f"target_{horizon}d"
     feature_cols = [c for c in dataset.columns if not c.startswith("target_")]
 
