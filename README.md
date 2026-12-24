@@ -105,7 +105,7 @@ via 10-K, not as its own 10-Q). That check actually caught two real bugs:
 
 ## Live track record
 
-[`track_record/`](track_record/) holds forecasts that a scheduled workflow
+[`track_record/`](track_record/) holds forecasts that a scheduled job
 commits before their outcome is known, then scores against always predicting
 "up". Cross-validation can flatter a model; a forecast in git history from
 before the market opened cannot.
