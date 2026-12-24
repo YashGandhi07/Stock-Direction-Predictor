@@ -40,6 +40,9 @@ def build_features(prices: pd.DataFrame) -> pd.DataFrame:
 def build_labels(prices: pd.DataFrame, horizons: tuple[int, ...] = DEFAULT_HORIZONS) -> pd.DataFrame:
     """Direction label(t, h) = 1 if close(t+h) > close(t) else 0.
 
+    The last h rows have no close(t+h) yet, so their label is missing (<NA>),
+    not 0: comparing against NaN is False, which would read as "down".
+
     This uses FUTURE data by construction -- that's the point, it's the target,
     not a feature. It must never be joined back into the feature matrix as an
     input column.
@@ -48,7 +51,8 @@ def build_labels(prices: pd.DataFrame, horizons: tuple[int, ...] = DEFAULT_HORIZ
     labels = {}
     for h in horizons:
         future_close = close.shift(-h)
-        labels[f"target_{h}d"] = (future_close > close).astype("Int64")
+        direction = (future_close > close).astype("Int64")
+        labels[f"target_{h}d"] = direction.where(future_close.notna())
     return pd.DataFrame(labels)
 
 
@@ -60,6 +64,4 @@ def build_dataset(prices: pd.DataFrame, horizons: tuple[int, ...] = DEFAULT_HORI
     features = build_features(prices)
     labels = build_labels(prices, horizons)
     dataset = pd.concat([features, labels], axis=1)
-    feature_cols = list(features.columns)
-    dataset = dataset.dropna(subset=feature_cols)
-    return dataset
+    return dataset.dropna()
