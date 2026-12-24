@@ -29,6 +29,10 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest backend/tests -q
+      # setuptools comes with the runner's Python, not from requirements.txt.
+      # The ignored advisories (Pillow, LightGBM) have no fixed release yet.
       - name: Known vulnerabilities in the versions just installed
-        if: github.event_name != 'pull_request'
-        run: pipx run pip-audit==2.10.1 --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
+        run: |
+          pip install --upgrade setuptools
+          pipx run pip-audit==2.10.1 --ignore-vuln CVE-2026-137940 --ignore-vuln CVE-2026-92786 \
+            --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
