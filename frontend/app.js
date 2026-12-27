@@ -44,10 +44,16 @@ async function loadData() {
   }
 }
 
+// Predictions are served by the AWS Lambda port of this endpoint (see
+// deploy/aws-lambda/), not Vercel's own api/dashboard-predict.py -- the two
+// run identical logic (deploy.sh stages the AWS image straight from
+// api/_lib), this just moves where it executes.
+const PREDICTIONS_URL = "https://wvw21pcxw6.execute-api.us-east-1.amazonaws.com/dashboard-predict";
+
 async function loadPredictions() {
   try {
-    const res = await fetch("/api/dashboard-predict");
-    if (!res.ok) throw new Error(`api/dashboard-predict ${res.status}`);
+    const res = await fetch(PREDICTIONS_URL);
+    if (!res.ok) throw new Error(`dashboard-predict ${res.status}`);
     const data = await res.json();
     PREDICTIONS = {};
     for (const p of data.predictions || []) {
