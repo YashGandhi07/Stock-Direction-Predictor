@@ -1,5 +1,6 @@
 numpy>=1.26
 pandas>=2.1
-scikit-learn>=1.4
+# The version that saved api/_lib/models; change it only when retraining.
+scikit-learn==1.9.0
 joblib>=1.3
 yfinance>=0.2.40
