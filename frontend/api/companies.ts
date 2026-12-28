@@ -3,7 +3,7 @@
 // API_SECRET. The dashboard itself does NOT call this directly — see
 // api/dashboard-companies.ts, which serves the same data server-side
 // without exposing a key to the browser.
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./_lib/http.js";
 import { timingSafeEqual } from "crypto";
 import { readCompaniesJson } from "./_lib/companiesStore.js";
 
@@ -27,6 +27,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(status).send(body);
   } catch (e) {
     console.error("companies read failed", e);
-    res.status(500).json({ error: (e as Error).message });
+    res.status(500).json({ error: "Internal error" });
   }
 }

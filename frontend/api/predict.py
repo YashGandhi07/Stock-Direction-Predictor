@@ -36,4 +36,5 @@ class handler(BaseHTTPRequestHandler):
         try:
             send_json(self, 200, run_predictions(), cache_control=CACHE_CONTROL)
         except Exception as e:  # noqa: BLE001
-            send_json(self, 500, {"error": str(e)})
+            print(f"predict failed: {e}")
+            send_json(self, 500, {"error": "Internal error"})

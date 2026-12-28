@@ -29,7 +29,7 @@ export async function readCompaniesJson(): Promise<{ status: number; body: strin
     return {
       status: 404,
       body: JSON.stringify({
-        error: "No data yet — the daily refresh hasn't run. Trigger /api/refresh?secret=... once to seed it.",
+        error: "No data yet — the daily refresh hasn't run.",
       }),
     };
   }

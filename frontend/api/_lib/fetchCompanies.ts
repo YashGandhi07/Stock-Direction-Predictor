@@ -15,7 +15,8 @@ export const COMPANIES = [
 type RangeKey = "1day" | "5days" | "1month" | "6months" | "ytd" | "1year" | "5years" | "alltime";
 
 const RANGE_SPECS: Record<RangeKey, { period1: () => Date; interval: "5m" | "15m" | "1d" | "1wk" | "1mo" }> = {
-  "1day": { period1: () => daysAgo(2), interval: "5m" },
+  // Reaches back over a long weekend; only the latest session is kept below.
+  "1day": { period1: () => daysAgo(5), interval: "5m" },
   "5days": { period1: () => daysAgo(5), interval: "15m" },
   "1month": { period1: () => monthsAgo(1), interval: "1d" },
   "6months": { period1: () => monthsAgo(6), interval: "1d" },
@@ -125,7 +126,7 @@ async function buildCompany(spec: (typeof COMPANIES)[number]) {
     const period1 = new Date(Date.now() - 5 * 365 * 24 * 3600 * 1000);
     const period2 = new Date();
     const rows = await yf.fundamentalsTimeSeries(ticker, { period1, period2, type, module: "financials" });
-    const recent = rows.slice(-4);
+    const recent = rows.filter((q) => q.TYPE === "FINANCIALS").slice(-4);
     const labels = recent.map((q) => yearLabel(new Date(q.date)));
     const revenue = recent.map((q) => (q.totalRevenue != null ? Number(q.totalRevenue) : null));
     const netIncome = recent.map((q) => (q.netIncome != null ? Number(q.netIncome) : null));
@@ -140,8 +141,8 @@ async function buildCompany(spec: (typeof COMPANIES)[number]) {
       yf.fundamentalsTimeSeries(ticker, { period1, period2, type, module: "balance-sheet" }),
       yf.fundamentalsTimeSeries(ticker, { period1, period2, type, module: "cash-flow" }),
     ]);
-    const recent = balanceSheet.slice(-4);
-    const cfByDate = new Map(cashFlow.map((q) => [new Date(q.date).toISOString().slice(0, 10), q]));
+    const recent = balanceSheet.filter((q) => q.TYPE === "BALANCE_SHEET").slice(-4);
+    const cfByDate = new Map(cashFlow.filter((q) => q.TYPE === "CASH_FLOW").map((q) => [new Date(q.date).toISOString().slice(0, 10), q]));
     const labelFn = type === "annual" ? yearLabel : quarterLabel;
     const labels = recent.map((q) => labelFn(new Date(q.date)));
     const debt = recent.map((q) => (q.totalDebt != null ? Number(q.totalDebt) : null));

@@ -33,6 +33,24 @@ jobs:
           pipx run pip-audit==2.10.1 --ignore-vuln CVE-2026-137940 --ignore-vuln CVE-2026-92786 \
             --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+
   forecasts:
     # Runs the saved models end to end; nothing is written.
     runs-on: ubuntu-latest
