@@ -1,12 +1,10 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./_lib/http.js";
 import { fetchAllCompanies } from "./_lib/fetchCompanies.js";
+import { isCronRequest } from "./_lib/cronAuth.js";
 import { getSql } from "./_lib/db.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const authHeader = req.headers.authorization;
-  const isCron = authHeader === `Bearer ${process.env.CRON_SECRET}`;
-  const isManual = process.env.CRON_SECRET && req.query.secret === process.env.CRON_SECRET;
-  if (!isCron && !isManual) {
+  if (!isCronRequest(req.headers.authorization, process.env.CRON_SECRET)) {
     res.status(401).json({ error: "Unauthorized" });
     return;
   }
@@ -56,6 +54,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).json({ ok: true, count: companies.length, refreshedAt: new Date().toISOString() });
   } catch (e) {
     console.error("refresh failed", e);
-    res.status(500).json({ error: (e as Error).message });
+    res.status(500).json({ error: "Internal error" });
   }
 }

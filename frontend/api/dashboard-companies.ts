@@ -3,7 +3,7 @@
 // server-side and reads the data in-process, so there's no key to attach.
 // Same-origin only: intended for this site's own frontend, not as a public
 // API. See api/companies.ts for the key-gated version for external use.
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./_lib/http.js";
 import { readCompaniesJson } from "./_lib/companiesStore.js";
 
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
@@ -14,6 +14,6 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     res.status(status).send(body);
   } catch (e) {
     console.error("companies read failed", e);
-    res.status(500).json({ error: (e as Error).message });
+    res.status(500).json({ error: "Internal error" });
   }
 }
