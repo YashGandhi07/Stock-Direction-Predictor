@@ -2,12 +2,16 @@
   "name": "stock-direction-predictor-frontend",
   "private": true,
   "version": "1.0.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 --allowImportingTsExtensions --types node api/*.ts tests/*.ts",
+    "test": "node --test tests/*.test.ts"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
     "yahoo-finance2": "^4.0.2"
   },
   "devDependencies": {
-    "@vercel/node": "^3.2.24",
+    "@types/node": "^26.6.12",
     "typescript": "^5.6.3"
   }
 }
