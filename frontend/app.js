@@ -478,7 +478,10 @@ function renderNews() {
       }
       const div = document.createElement("div");
       div.className = "news-item";
-      div.innerHTML = `<div class="meta">${item.publisher || "News"}</div><div class="headline">${item.title}</div>`;
+      // Headlines come from outside: insert them as text, never as HTML.
+      div.innerHTML = '<div class="meta"></div><div class="headline"></div>';
+      div.firstChild.textContent = item.publisher || "News";
+      div.lastChild.textContent = item.title;
       row.appendChild(div);
     });
     list.appendChild(row);
@@ -498,8 +501,7 @@ const MODEL_LABELS = {
 
 // Real predictions from trained model artifacts, served by /api/predict.
 // Walk-forward CV accuracy (historical, out-of-sample) is shown alongside the
-// per-call confidence so a naive baseline's deterministic "100%" doesn't read
-// as more trustworthy than it is.
+// per-call confidence. The naive baseline is a rule and has no confidence.
 function renderPredictions() {
   const row = document.getElementById("predictRow");
   const horizons = [
@@ -520,6 +522,7 @@ function renderPredictions() {
       const up = p.direction === "up";
       const barColor = up ? "var(--green)" : "var(--red)";
       const modelLabel = MODEL_LABELS[p.model] || p.model;
+      const conf = p.confidence == null ? "Rule, no confidence" : (p.confidence * 100).toFixed(1) + "% confidence";
       const cvAcc = p.cvAccuracy != null ? (p.cvAccuracy * 100).toFixed(1) + "%" : "—";
 
       const ex = p.explanation;
@@ -539,8 +542,8 @@ function renderPredictions() {
       return `<div class="predict-pill">
         <div class="h">${key} horizon</div>
         <div class="dir ${up ? "up" : "down"}">${up ? "▲ UP" : "▼ DOWN"}</div>
-        <div class="prob-bar"><div class="fill" style="width:0%;background:${barColor}" data-target="${(p.confidence * 100).toFixed(1)}"></div></div>
-        <div class="conf">${(p.confidence * 100).toFixed(1)}% confidence · via ${modelLabel}</div>
+        <div class="prob-bar"><div class="fill" style="width:0%;background:${barColor}" data-target="${((p.confidence ?? 0) * 100).toFixed(1)}"></div></div>
+        <div class="conf">${conf} · via ${modelLabel}</div>
         <div class="conf" style="margin-top:2px;">${cvAcc} walk-forward CV accuracy</div>
         ${whyHtml}
       </div>`;
