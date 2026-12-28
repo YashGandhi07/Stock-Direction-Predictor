@@ -70,6 +70,19 @@ frontend/                  Live app, deployed on Vercel
   api/_lib/explain.py          Per-prediction feature attribution (see below)
 ```
 
+```mermaid
+flowchart LR
+  Y[Yahoo Finance] --> T[Training, run locally]
+  T -->|21 models| P[Prediction functions]
+  Y -->|completed daily closes| P
+  Y --> R[Twice-daily refresh]
+  R --> D[(Postgres)]
+  D --> C[Company data functions]
+  P --> W[Dashboard]
+  C --> W
+  T --> L[Forecast log, scored later]
+```
+
 ## Explaining predictions
 
 Every prediction shows *why* it was made, without pulling in the `shap`
@@ -120,6 +133,8 @@ the data to stay current.
 
 - Accuracy is genuinely mediocre (~50-55%). That's the honest result of a
   hard problem, not a bug to fix.
+- Prices come from Yahoo Finance's unofficial interface. It can change or
+  throttle without notice, and the dashboard then shows its last saved data.
 - XGBoost and LightGBM were in the original model comparison but aren't
   served live. `xgboost`'s compiled dependency alone pushed the Vercel
   Python function bundle to 666MB (over the 500MB limit), for a model that
@@ -138,6 +153,12 @@ the data to stay current.
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m backend.ml.training.train --ticker AAPL --horizon 1 5 30
+```
+
+**Tests:**
+```bash
+python -m pytest backend/tests -q          # leakage, labels, forecast log, served = trained inputs
+cd frontend && npm ci && npm run typecheck && npm test
 ```
 
 **Frontend (app):**
