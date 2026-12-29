@@ -5,9 +5,9 @@ Every forecast in [`forecasts.csv`](forecasts.csv) was committed before its outc
 
 | Horizon | Scored | Waiting | Model accuracy | Always up |
 |---|---:|---:|---:|---:|
-| 1d | 0 | 7 | - | - |
-| 5d | 0 | 7 | - | - |
-| 30d | 0 | 7 | - | - |
+| 1d | 7 | 7 | 28.6% | 14.3% |
+| 5d | 0 | 14 | - | - |
+| 30d | 0 | 14 | - | - |
 
 Forecasts for different tickers on the same day, and overlapping 5- and 30-day windows, are not
 independent, so treat small samples with caution. Not investment advice.
