@@ -1,40 +1,37 @@
 # Stock Direction Predictor
 
-A full-stack ML project that predicts whether a stock goes up or down over
-the next 1, 5, or 30 days, for seven major companies. Built to practice
-doing an ML pipeline the right way instead of just training a model and
-calling it done: real market data, features that don't leak the future
-into the past, proper time-series validation, and a naive baseline that
-every "smarter" model actually has to beat.
+A full-stack machine learning project that predicts whether a stock will go up
+or down over the next 1, 5 or 30 days, for seven large companies. It covers the
+whole pipeline: market data, features that cannot see the future, time-series
+validation, serving, and a live record of forecasts.
 
-The models barely beat that baseline. That result is expected, and it's
-the actual point of the project: showing the evaluation honestly instead
-of chasing a good-looking accuracy number.
-
-**Not investment advice.** This project is about doing the evaluation
-honestly, not about claiming it beats the market.
+The models barely beat a naive baseline, which is the expected result in a
+market that is close to efficient. **Not investment advice.**
 
 Live app: https://frontend-gamma-black-89.vercel.app
 
 ![Dashboard screenshot](docs/dashboard-screenshot.png)
 
-## Why the naive baseline matters
+## Results
 
-Stock prediction is close to a coin flip because markets are already close
-to efficient. It's easy to make a model look good by accident. A 65%
-"accuracy" headline means nothing if a trivial "tomorrow looks like today"
-rule already gets 55%. So every model here is compared against exactly
-that naive rule, using walk-forward (expanding-window) cross-validation
-instead of normal k-fold, since k-fold would leak future data into
-training and quietly inflate the numbers.
+An accuracy means little without something to compare it with, so I test every
+model against a naive rule: tomorrow goes the way today did. Validation is
+walk-forward with an expanding window. Ordinary k-fold would train on the future
+and inflate the numbers.
 
-Across all 21 ticker x horizon combinations trained: the naive baseline
-and logistic regression basically tie, both around 50-55% accuracy. Random
-forest actually does *worse* than naive on the noisier 30-day horizon
-(overfitting on limited samples). That's the correct outcome for a
-near-efficient market, not a bug. The dashboard shows that CV accuracy
-right next to every prediction so it's never hidden behind a
-confident-looking number.
+Mean cross-validated accuracy over the seven companies:
+
+| Horizon | Naive | Logistic regression | Random forest |
+|---|---:|---:|---:|
+| 1 day | 49.1% | 51.4% | 50.2% |
+| 5 days | 49.7% | 51.7% | 49.9% |
+| 30 days | 50.2% | 50.5% | 44.1% |
+
+Logistic regression was the best of the three in 13 of the 21 combinations of
+company and horizon, the naive rule in 6 and random forest in 2. Random forest
+overfits most at 30 days. The best model is chosen on the same folds that are
+reported, so its score is slightly optimistic. The dashboard shows the
+accuracy next to every prediction.
 
 ## How it's put together
 
@@ -85,29 +82,24 @@ flowchart LR
 
 ## Explaining predictions
 
-Every prediction shows *why* it was made, without pulling in the `shap`
-package. Its `numba`/`llvmlite` dependencies are about 150MB, which risks
-the same bundle-size problem that already ruled out shipping XGBoost (more
-on that below). So instead:
+Every prediction shows what drove it. The `shap` package would add about 150 MB
+of dependencies to a serverless function with a size limit, so the explanations
+are computed directly:
 
 - **Logistic regression**: exact closed-form linear decomposition
-  (`contribution = coef × scaled_x`). This is mathematically the same
-  thing `shap.LinearExplainer` would give for a linear model, just
-  computed directly instead of through the library.
+  (`contribution = coef × scaled_x`).
 - **Random forest**: the model's built-in impurity-based feature
-  importance, labeled honestly as *global* (not per-prediction)
-  importance. Real per-instance Shapley values for trees need the Tree
-  SHAP algorithm, which felt like overkill to hand-implement here.
+  importance, labelled as *global*, not per prediction.
 - **Naive baseline**: trivial, since it only looks at one feature
   (yesterday's return).
 
-## Making sure the data is actually right
+## Checking the data
 
-The financials shown on the dashboard were cross-checked against real SEC
-EDGAR filings (`data.sec.gov`) instead of just trusting the Yahoo Finance
+I cross-checked the financials on the dashboard against SEC EDGAR
+filings (`data.sec.gov`) instead of trusting the Yahoo Finance
 API. 24 of 28 quarters matched exactly to the dollar; the rest were
 explainable (a company's fiscal Q4 sometimes only gets reported annually
-via 10-K, not as its own 10-Q). That check actually caught two real bugs:
+via 10-K, not as its own 10-Q). The check caught two bugs:
 
 - The debt/coverage chart was showing fabricated numbers (arbitrary
   multipliers of revenue/net income), replaced with real balance-sheet
@@ -125,21 +117,17 @@ before the market opened cannot.
 
 ## Keeping data fresh
 
-Two daily Vercel cron jobs (pre-market ~9am ET, post-close ~4pm ET)
-refresh everything automatically, so nothing needs to be done by hand for
-the data to stay current.
+Two Vercel cron jobs refresh prices, financials and earnings: at 13:00 UTC on
+weekdays, before the market opens, and at 21:00 UTC every day.
 
-## What this doesn't do well
+## Known limitations
 
-- Accuracy is genuinely mediocre (~50-55%). That's the honest result of a
-  hard problem, not a bug to fix.
+- Accuracy is close to a coin flip (see [Results](#results)).
 - Prices come from Yahoo Finance's unofficial interface. It can change or
   throttle without notice, and the dashboard then shows its last saved data.
-- XGBoost and LightGBM were in the original model comparison but aren't
-  served live. `xgboost`'s compiled dependency alone pushed the Vercel
-  Python function bundle to 666MB (over the 500MB limit), for a model that
-  only won 4 of 21 comparisons anyway. So serving is sklearn-only (naive /
-  logistic regression / random forest).
+- XGBoost and LightGBM can be trained but aren't served: XGBoost pushed the
+  Python function to 666 MB, over Vercel's 500 MB limit. The live app uses the
+  naive rule, logistic regression and random forest.
 - `/api/predict` and `/api/companies` need an `x-api-key` header (checked
   against `API_SECRET`) to hit them directly. The dashboard itself never
   sends a key. It calls `/api/dashboard-predict` and
